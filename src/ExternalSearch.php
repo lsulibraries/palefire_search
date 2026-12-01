@@ -97,7 +97,7 @@ class ExternalSearch {
     // page says what they searched for instead.
     $results['simplified'] = SearchTerms::lostBy($source['adapter'], $query) ? $terms : NULL;
 
-    $words = SearchSources::indexableWords($query);
+    $words = SearchSources::markedWords($query);
     $results['items'] = array_map(fn(array $item): array => $this->shown($item, $words), $results['items']);
     if (!empty($results['journal'])) {
       // Its title is the search, so marking the words would mark all of it.

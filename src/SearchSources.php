@@ -494,6 +494,19 @@ final class SearchSources {
   }
 
   /**
+   * The words to mark in results. A phrase every result has (requiredPhrases())
+   * is marked whole, so its words aren't marked wherever they fall apart.
+   */
+  public static function markedWords(string $query): array {
+    $phrases = SearchTerms::requiredPhrases($query);
+    $words = [];
+    foreach (SearchTerms::wanted($query) as $term) {
+      $words = array_merge($words, in_array($term, $phrases, TRUE) ? [$term] : self::indexableWordsIn($term));
+    }
+    return array_values(array_unique($words));
+  }
+
+  /**
    * The words the index can match in one word or phrase of a search.
    */
   public static function indexableWordsIn(string $text): array {

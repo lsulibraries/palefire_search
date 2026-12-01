@@ -72,6 +72,13 @@ class LocalSearch {
   private const PHRASE_MAX_AGE = 86400;
 
   /**
+   * Characters kept before and after a phrase in its excerpt.
+   */
+  private const PHRASE_BEFORE = 120;
+
+  private const PHRASE_AFTER = 160;
+
+  /**
    * Indexed words by word ending, for this request.
    */
   private array $prefixWords = [];
@@ -90,6 +97,11 @@ class LocalSearch {
    * Search API item IDs of the records with a search's phrases, by search.
    */
   private array $phraseIds = [];
+
+  /**
+   * The words around the first phrase in each record found by it, by item ID.
+   */
+  private array $phraseExcerpts = [];
 
   public function __construct(
     private readonly EntityTypeManagerInterface $entityTypeManager,
@@ -121,13 +133,16 @@ class LocalSearch {
     $results = $search->execute();
     $this->counts[$this->countKey($source_keys, $query, $refines)] = (int) $results->getResultCount();
 
-    $words = SearchSources::indexableWords($query);
+    $words = SearchSources::markedWords($query);
     $items = [];
     foreach ($results->getResultItems() as $result) {
       $object = $result->getOriginalObject();
       $node = $object ? $object->getValue() : NULL;
       if ($node instanceof NodeInterface) {
-        $items[] = $this->row($this->entityRepository->getTranslationFromContext($node), $source_keys, $words, $result->getExcerpt());
+        // Found by a phrase: the words around it, not the processor's excerpt
+        // of its words wherever they fall.
+        $excerpt = $this->phraseExcerpts[$result->getId()] ?? $result->getExcerpt();
+        $items[] = $this->row($this->entityRepository->getTranslationFromContext($node), $source_keys, $words, $excerpt);
       }
     }
     return ['total' => (int) $results->getResultCount(), 'items' => $this->withSeriesLinks($items, $query)];
@@ -306,7 +321,7 @@ class LocalSearch {
 
     $groups = array_slice($groups, $page * $limit, $limit, TRUE);
     $copies = $this->bookCopies(array_keys($groups));
-    $words = SearchSources::indexableWords($query);
+    $words = SearchSources::markedWords($query);
     $items = [];
     foreach ($groups as $key => $group) {
       $matched = [];
@@ -576,9 +591,13 @@ class LocalSearch {
       return $this->phraseIds[$key];
     }
     $cache = \Drupal::cache();
-    if ($kept = $cache->get($key)) {
-      return $this->phraseIds[$key] = $kept->data;
+    // Kept as [ids, excerpts]; a plain list of IDs is from before excerpts.
+    if (($kept = $cache->get($key)) && isset($kept->data['ids'])) {
+      $this->phraseExcerpts += $kept->data['excerpts'];
+      return $this->phraseIds[$key] = $kept->data['ids'];
     }
+    $first = ResultText::wordPattern($phrases[0]);
+    $excerpts = [];
 
     $plain = static fn(string $text): string => ' ' . trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower(html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8'))) ?? '') . ' ';
     $wanted = array_map($plain, $phrases);
@@ -611,9 +630,11 @@ class LocalSearch {
     foreach (array_chunk($candidates->execute()->getResultItems(), 50, TRUE) as $chunk) {
       foreach ($helper->extractItemValues($chunk, $fields) as $id => $values) {
         $texts = [];
-        array_walk_recursive($values, static function ($value) use (&$texts, $plain): void {
+        $raw = [];
+        array_walk_recursive($values, static function ($value) use (&$texts, &$raw, $plain): void {
           if (is_scalar($value) || $value instanceof \Stringable) {
             $texts[] = $plain((string) $value);
+            $raw[] = (string) $value;
           }
         });
         $found = TRUE;
@@ -622,12 +643,43 @@ class LocalSearch {
         }
         if ($found) {
           $ids[] = (string) $id;
+          $excerpts[(string) $id] = $this->aroundPhrase($raw, $first);
         }
       }
       $this->entityTypeManager->getStorage('node')->resetCache();
     }
-    $cache->set($key, $ids, time() + self::PHRASE_MAX_AGE, ['search_api_list:' . $index->id()]);
+    $excerpts = array_filter($excerpts);
+    $cache->set($key, ['ids' => $ids, 'excerpts' => $excerpts], time() + self::PHRASE_MAX_AGE, ['search_api_list:' . $index->id()]);
+    $this->phraseExcerpts += $excerpts;
     return $this->phraseIds[$key] = $ids;
+  }
+
+  /**
+   * The words around a phrase, from the longest of a record's texts that has
+   * it (a PDF's, before its title's), about as long as the processor's
+   * excerpts, or NULL.
+   */
+  private function aroundPhrase(array $texts, string $pattern): ?string {
+    usort($texts, static fn(string $a, string $b): int => strlen($b) - strlen($a));
+    foreach ($texts as $text) {
+      $text = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
+      if (!preg_match('/(?<![\p{L}\p{N}])' . $pattern . '(?![\p{L}\p{N}])/iu', $text, $match, PREG_OFFSET_CAPTURE)) {
+        continue;
+      }
+      $at = mb_strlen(substr($text, 0, $match[0][1]));
+      $start = max(0, $at - self::PHRASE_BEFORE);
+      $piece = mb_substr($text, $start, self::PHRASE_BEFORE + mb_strlen($match[0][0]) + self::PHRASE_AFTER);
+      $more = $start + mb_strlen($piece) < mb_strlen($text);
+      // Whole words at both ends.
+      if ($start > 0) {
+        $piece = '… ' . ltrim(preg_replace('/^\S*\s/u', '', $piece, 1) ?? $piece);
+      }
+      if ($more) {
+        $piece = rtrim(preg_replace('/\s\S*$/u', '', $piece) ?? $piece, ' ,;:.') . ' …';
+      }
+      return $piece;
+    }
+    return NULL;
   }
 
   /**

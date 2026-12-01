@@ -124,15 +124,24 @@ final class ResultText {
    * Empty text comes back as '', because Markup::create() returns that as is.
    */
   public static function highlight(string $text, array $words): MarkupInterface|string {
-    $words = array_map(static fn(string $word): string => preg_quote($word, '/'), $words);
+    usort($words, static fn(string $a, string $b): int => mb_strlen($b) - mb_strlen($a));
+    $words = array_map(self::wordPattern(...), $words);
     if ($words) {
-      usort($words, static fn(string $a, string $b): int => mb_strlen($b) - mb_strlen($a));
       $marked = preg_replace('/(?<![\p{L}\p{N}])(' . implode('|', $words) . ')/iu', "\x01$1\x02", $text);
       // A bad UTF-8 sequence gives NULL: keep the text, unmarked.
       $text = $marked ?? $text;
     }
     $safe = strtr(Html::escape($text), ["\x01" => '<mark>', "\x02" => '</mark>', self::BREAK => '<span class="pf-index-row__break"></span>']);
     return Markup::create($safe);
+  }
+
+  /**
+   * A searched word as a pattern. A phrase is its words in order, with any
+   * spaces or punctuation between them: "artists' books" marks artists’ books.
+   */
+  public static function wordPattern(string $word): string {
+    $parts = preg_split('/[^\p{L}\p{N}]+/u', $word, -1, PREG_SPLIT_NO_EMPTY) ?: [$word];
+    return implode('[^\p{L}\p{N}]+', array_map(static fn(string $part): string => preg_quote($part, '/'), $parts));
   }
 
   /**
