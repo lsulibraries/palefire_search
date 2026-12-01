@@ -89,7 +89,7 @@
                 <div class="pf-index-row__copy-actions">
                   {%- if copy.map_url %}{{ holdings.out(copy.map_url, 'Find in the Library'|t) }}{% endif -%}
                   {%- if copy.hold_url %}{{ holdings.out(copy.hold_url, 'Place hold'|t, NULL, TRUE) }}{% endif -%}
-                  {%- if copy.request_url %}{{ holdings.out(copy.request_url, 'Request to view'|t) }}{% endif -%}
+                  {%- if copy.request_url %}{{ holdings.out(copy.request_url, 'Request to view'|t, NULL, TRUE) }}{% endif -%}
                 </div>
               </div>
               {# Said once, under the first library it's about. #}
@@ -138,7 +138,7 @@
                         <td role="cell" class="pf-index-row__item-copy" data-label="{{ 'Copy'|t }}"{% if item.item_id %} data-pf-index-copy-of="{{ item.item_id }}"{% endif %}></td>
                         <td role="cell" class="pf-index-row__item-status" data-label="{{ 'Status'|t }}">{{ item.available ? (copy.reading_room ? 'Available to view'|t : 'Available'|t) : holdings.why(item) }}</td>
                         <td role="cell" class="pf-index-row__copy-actions">
-                          {%- if item.request_url %}{{ holdings.out(item.request_url, 'Request to view'|t, item.call_number) }}{% endif -%}
+                          {%- if item.request_url %}{{ holdings.out(item.request_url, 'Request to view'|t, item.call_number, TRUE) }}{% endif -%}
                         </td>
                       </tr>
                     {% endfor %}

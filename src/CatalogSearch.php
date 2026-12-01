@@ -439,6 +439,14 @@ class CatalogSearch {
   }
 
   /**
+   * Whether a copy is kept in the Vault (call number VAULT:1, VAULT MRDF 5),
+   * which isn't requested from the reading room.
+   */
+  private function inVault(string $call): bool {
+    return (bool) preg_match('/^VAULT\b/i', trim($call));
+  }
+
+  /**
    * A copy's address on the Special Collections request form, filled in.
    */
   private function requestUrl(string $id, string $type, string $home, string $shelf, string $call, array $about): string {
@@ -584,7 +592,7 @@ class CatalogSearch {
       $items = [];
       foreach ($listed ? array_slice($found['items'], 0, self::ITEMS_SHOWN) : [] as $item) {
         // A request names the box or volume wanted, not the whole run.
-        $item['request_url'] = $requested ? $this->requestUrl($id, $type, $home, $shelf, $item['call_number'] ?: $first_call, $about) : NULL;
+        $item['request_url'] = $requested && !$this->inVault($item['call_number'] ?: $first_call) ? $this->requestUrl($id, $type, $home, $shelf, $item['call_number'] ?: $first_call, $about) : NULL;
         $items[] = $item;
       }
       [$items, $has] = $this->withContents($items, $found['holdings']);
@@ -616,7 +624,7 @@ class CatalogSearch {
         'map_url' => NULL,
         // A hold needs the catalog's own sign-in, so this goes to its hold page.
         'hold_url' => $physical && !$requested && $holdable ? ResultText::url(self::HOLD . 'ent:$002f$002fSD_LSU$002f0$002fSD_LSU:' . $id) : NULL,
-        'request_url' => $physical && $requested && !$listed ? $this->requestUrl($id, $type, $home, $shelf, $first_call, $about) : NULL,
+        'request_url' => $physical && $requested && !$listed && !$this->inVault($first_call) ? $this->requestUrl($id, $type, $home, $shelf, $first_call, $about) : NULL,
         'reading_room' => $physical && $requested,
         'items' => $items,
         'items_more' => $listed ? max(0, $found['total'] - self::ITEMS_SHOWN) : 0,

@@ -11,8 +11,10 @@ use Drupal\Core\Url;
 use Drupal\media\MediaInterface;
 use Drupal\node\NodeInterface;
 use Drupal\search_api\IndexInterface;
+use Drupal\search_api\Processor\ConfigurablePropertyInterface;
 use Drupal\search_api\Query\ConditionGroupInterface;
 use Drupal\search_api\Query\QueryInterface;
+use Drupal\search_api\SearchApiException;
 
 /**
  * Searches the local sources with direct Search API queries.
@@ -60,6 +62,16 @@ class LocalSearch {
   private const PREFIX_WORDS = 40;
 
   /**
+   * The most records with a phrase's words that are read for the phrase.
+   */
+  private const PHRASE_LIMIT = 1000;
+
+  /**
+   * How long a phrase's records are kept, in seconds. A reindex clears them.
+   */
+  private const PHRASE_MAX_AGE = 86400;
+
+  /**
    * Indexed words by word ending, for this request.
    */
   private array $prefixWords = [];
@@ -73,6 +85,11 @@ class LocalSearch {
    * Search API item IDs of records left out for having no PDF, by type list.
    */
   private array $withoutUrl = [];
+
+  /**
+   * Search API item IDs of the records with a search's phrases, by search.
+   */
+  private array $phraseIds = [];
 
   public function __construct(
     private readonly EntityTypeManagerInterface $entityTypeManager,
@@ -518,6 +535,16 @@ class LocalSearch {
     // one page repeats rows from another and some are never shown.
     $search->sort('search_api_id', QueryInterface::SORT_ASC);
 
+    // A quoted phrase: its words together and in order. The server only finds
+    // words, so the records with them all are read for the phrase itself.
+    if ($terms['keys'] !== NULL && ($phrases = SearchTerms::requiredPhrases($query))) {
+      $ids = $this->withPhrases(clone $search, $phrases, $fulltext, $query);
+      if (!$ids) {
+        return NULL;
+      }
+      $search->addCondition('search_api_id', $ids, 'IN');
+    }
+
     $sources = $search->createConditionGroup('OR');
     foreach ($source_keys as $key) {
       $definition = SearchSources::get($key);
@@ -529,6 +556,78 @@ class LocalSearch {
     }
     $search->addConditionGroup($sources);
     return $search;
+  }
+
+  /**
+   * Of the records the search finds anywhere in the index, those with every
+   * phrase in one of their fields: the same words in the same order, whatever
+   * the case or punctuation between them ("artists' books", "Artists Books").
+   *
+   * Read from the same text the excerpts come from (a PDF's included), and
+   * kept a day, so every count and page of the search shares one reading.
+   *
+   * @return string[]
+   *   Search API item IDs.
+   */
+  private function withPhrases(QueryInterface $candidates, array $phrases, array $fulltext, string $query): array {
+    $index = $candidates->getIndex();
+    $key = 'palefire_search:phrases:' . hash('sha256', $index->id() . '|' . $query);
+    if (isset($this->phraseIds[$key])) {
+      return $this->phraseIds[$key];
+    }
+    $cache = \Drupal::cache();
+    if ($kept = $cache->get($key)) {
+      return $this->phraseIds[$key] = $kept->data;
+    }
+
+    $plain = static fn(string $text): string => ' ' . trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower(html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8'))) ?? '') . ' ';
+    $wanted = array_map($plain, $phrases);
+
+    // The text fields searched, by datasource and property path, as
+    // Search API's Highlight processor reads them for excerpts.
+    $fields = [];
+    foreach ($index->getFields() as $field_id => $field) {
+      if (!in_array($field_id, $fulltext, TRUE)) {
+        continue;
+      }
+      // A configurable property (an aggregated field) is told apart by its
+      // field ID, as Highlight does.
+      $path = $field->getPropertyPath();
+      try {
+        if ($field->getDataDefinition() instanceof ConfigurablePropertyInterface) {
+          $path .= '|' . $field_id;
+        }
+      }
+      catch (SearchApiException $e) {
+        // Read by its path alone.
+      }
+      $fields[(string) $field->getDatasourceId()][$path] = $field_id;
+    }
+
+    $candidates->addTag('search_api_skip_processor_highlight');
+    $candidates->range(0, self::PHRASE_LIMIT);
+    $ids = [];
+    $helper = \Drupal::service('search_api.fields_helper');
+    foreach (array_chunk($candidates->execute()->getResultItems(), 50, TRUE) as $chunk) {
+      foreach ($helper->extractItemValues($chunk, $fields) as $id => $values) {
+        $texts = [];
+        array_walk_recursive($values, static function ($value) use (&$texts, $plain): void {
+          if (is_scalar($value) || $value instanceof \Stringable) {
+            $texts[] = $plain((string) $value);
+          }
+        });
+        $found = TRUE;
+        foreach ($wanted as $phrase) {
+          $found = $found && (bool) array_filter($texts, static fn(string $text): bool => str_contains($text, $phrase));
+        }
+        if ($found) {
+          $ids[] = (string) $id;
+        }
+      }
+      $this->entityTypeManager->getStorage('node')->resetCache();
+    }
+    $cache->set($key, $ids, time() + self::PHRASE_MAX_AGE, ['search_api_list:' . $index->id()]);
+    return $this->phraseIds[$key] = $ids;
   }
 
   /**

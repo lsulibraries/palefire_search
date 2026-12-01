@@ -117,6 +117,30 @@ final class SearchTerms {
   }
 
   /**
+   * The phrases every result must have, in their words, as typed.
+   *
+   * Only a quoted phrase the whole search needs: not excluded, not under OR
+   * or in a group, not in a field term. Those stay as their words.
+   *
+   * @return string[]
+   *   Each phrase of two words or more.
+   */
+  public static function requiredPhrases(string $query): array {
+    $phrases = [];
+    foreach (self::tree($query)['items'] as $branch) {
+      if (count($branch['items']) !== 1 || !empty($branch['items'][0]['not'])) {
+        continue;
+      }
+      foreach ($branch['items'][0]['items'] as $item) {
+        if (isset($item['word']) && !$item['not'] && $item['field'] === NULL && count(preg_split('/[^\p{L}\p{N}]+/u', $item['word'], -1, PREG_SPLIT_NO_EMPTY)) > 1) {
+          $phrases[] = $item['word'];
+        }
+      }
+    }
+    return array_values(array_unique($phrases));
+  }
+
+  /**
    * The search for the site's own index, or NULL if nothing in it can be
    * searched.
    *

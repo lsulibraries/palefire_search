@@ -10,6 +10,9 @@ Combined Search (working name "the Index"): the search page at `/v2/search`, in 
   histories has a Series list under it listing every series, those with no
   match disabled. Old addresses (`refine[]=archive:oral_history`,
   `archive:series:…`) still work: they're read as the Oral histories source.
+  A quoted phrase must appear as typed: the server only matches words, so
+  `LocalSearch::withPhrases()` reads the records with all its words (up to
+  1,000) for the phrase, and keeps the answer a day or until a reindex.
 - **External sources** (Discovery, Catalog, Journals, Databases, Research
   Guides, Scholarly Repository): each from its own service. Their sections load
   after the page. Research Guides and Databases list in full on this page
