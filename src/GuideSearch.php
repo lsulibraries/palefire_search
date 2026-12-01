@@ -53,21 +53,23 @@ class GuideSearch {
    *   The page, from 0.
    * @param int $limit
    *   Results per page, at most 20.
+   * @param int|null $group
+   *   The guides site's ID for a group of guides, or NULL for every group.
    *
    * @return array
    *   total, failed, and items: [title, url, summary, excerpt, excerpt_from,
    *   meta]. excerpt: the words around the match in the page.
    */
-  public function search(string $terms, ?int $tag, int $page, int $limit): array {
+  public function search(string $terms, ?int $tag, int $page, int $limit, ?int $group = NULL): array {
     $failed = ['total' => NULL, 'failed' => TRUE, 'items' => []];
     $limit = min($limit, self::PAGE_SIZE);
     // The address pages by 20, so a page of fewer is cut from its 20.
     $offset = $page * $limit;
     $start = intdiv($offset, self::PAGE_SIZE) * self::PAGE_SIZE;
 
-    $key = 'palefire_search:guides:' . hash('sha256', $tag . '|' . $start . '|' . $terms);
+    $key = 'palefire_search:guides:' . hash('sha256', $tag . '|' . $group . '|' . $start . '|' . $terms);
     $kept = $this->cache->get($key);
-    $answer = $kept ? $kept->data : $this->fetch($terms, $tag, $start);
+    $answer = $kept ? $kept->data : $this->fetch($terms, $tag, $start, $group);
     if ($answer === NULL) {
       return $failed;
     }
@@ -84,7 +86,7 @@ class GuideSearch {
   /**
    * One answer from the address, or NULL if it couldn't be read.
    */
-  private function fetch(string $terms, ?int $tag, int $start): ?array {
+  private function fetch(string $terms, ?int $tag, int $start, ?int $group = NULL): ?array {
     try {
       $response = $this->client->request('GET', self::SEARCH, [
         'query' => [
@@ -93,7 +95,7 @@ class GuideSearch {
           'search_source_id' => 0,
           'layout' => 'tab',
           'start' => $start,
-          'group_id' => 0,
+          'group_id' => $group ?? 0,
           'guide_id' => 0,
           'f_guide_tag_ids' => $tag ?? '',
           'sort' => '_score',

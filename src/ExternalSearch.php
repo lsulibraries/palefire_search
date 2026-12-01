@@ -180,7 +180,7 @@ class ExternalSearch {
    * fall back on, which has no such words, when that search can't be read.
    */
   private function guidePages(array $source, string $terms, int $page, int $limit): array {
-    $results = $this->guideSearch->search($terms, $source['tag_id'] ?? NULL, $page, $limit);
+    $results = $this->guideSearch->search($terms, $source['tag_id'] ?? NULL, $page, $limit, $source['group_id'] ?? NULL);
     return $results['failed'] && isset($source['view']) ? $this->guidesResults($source, $terms, $page, $limit) : $results;
   }
 

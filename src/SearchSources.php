@@ -195,19 +195,21 @@ final class SearchSources {
         'more_label' => 'See all Research Guides',
         'more_url' => 'https://guides.lib.lsu.edu/srch.php?q=@q',
       ],
-      // The research guides tagged Special Collections, from the guides site's
-      // own search (GuideSearch), so a guide joins as soon as it's tagged.
+      // The research guides in the guides site's Special Collections group, from
+      // its own search (GuideSearch): the group each guide's breadcrumb names,
+      // so a guide joins as soon as it's filed there, tagged or not.
       'special_guides' => [
         'label' => 'Special Collections Guides',
         'about' => 'Librarians’ guides to Special Collections’ holdings and to researching a subject in them: a subset of Research Guides.',
         'kind' => 'external',
         'adapter' => 'guides',
-        // The guides site's ID for its Special Collections tag.
-        'tag_id' => 536193,
+        // The guides site's ID for its "LSU Libraries - Special Collections"
+        // group. Its Special Collections tag (536193) was on only some of them.
+        'group_id' => 17204,
         // Its full list is on this page: go there, not away.
         'lists_here' => TRUE,
         'more_label' => 'See all Special Collections guides',
-        'more_url' => 'https://guides.lib.lsu.edu/srch.php?q=@q&tag=Special+Collections&default_lg=1',
+        'more_url' => 'https://guides.lib.lsu.edu/srch.php?q=@q&group_id=17204',
       ],
       // The repository's own search, which reads each document's full text,
       // with the records copied here nightly over OAI-PMH (RepositoryHarvest)
