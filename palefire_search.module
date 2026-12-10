@@ -39,6 +39,8 @@ function palefire_search_theme(): array {
         'notice' => NULL,
         // The series a search with no words lists (SearchController::page()).
         'browse' => NULL,
+        // That series' description, from the theme (palefire.theme), or NULL.
+        'browse_about' => NULL,
         'answer' => NULL,
         'action' => '',
         'kept' => [],

@@ -12,6 +12,8 @@
  * - query, mode: the current search.
  * - browse: the series a search with no words lists (oral_histories:series:
  *   <name> alone), shown where the words would be, or NULL.
+ * - browse_about: that series' description, under its name, or NULL. The
+ *   theme fills it in; past three lines it gets Read more.
  * - action: the forms' address.
  * - modes: [label, url, current], the tabs.
  * - kept: [name, value] for each chosen filter and the sort, sent again with
@@ -239,6 +241,11 @@
             </p>
             <p class="pf-index__echo-term">{{ query ?: browse }}</p>
           </div>
+          {% if browse and browse_about %}
+            {# Read aloud, unlike the label over it, so it names the series: on a
+               phone, where that label goes, the name shows here too. #}
+            <p class="pf-index__series-about" data-pf-index-series-about><span class="pf-index__series-about-name">{{ browse }}: </span>{{ browse_about }}</p>
+          {% endif %}
           <div class="pf-index__toolbar">
             <p class="pf-index__total" data-pf-index-count>
               {%- if total is null or list_title -%}
