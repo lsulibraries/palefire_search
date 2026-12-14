@@ -838,12 +838,15 @@ class SearchController extends ControllerBase {
         $groups[] = ['title' => $this->t($definition['refine_label']), 'name' => 'refine[]', 'options' => $options];
       }
     }
-    // What no choice means, said in the list: every source.
+    // What no choice means, said in the list: every source, or in a scope
+    // that isn't All, the scope itself ("Special Collections"), since its
+    // sources are only those.
     $narrowed = FALSE;
     foreach ($groups[0]['options'] as $source) {
       $narrowed = $narrowed || $source['checked'] || in_array(TRUE, array_column($source['sub']['options'] ?? [], 'checked'), TRUE) || in_array(TRUE, array_column($source['sub']['series']['options'] ?? [], 'selected'), TRUE);
     }
-    $groups[0]['all'] = ['label' => $this->t('All sources'), 'checked' => !$narrowed];
+    $all = ($mode['label'] ?? 'All') === 'All' ? $this->t('All sources') : $this->t($mode['label']);
+    $groups[0]['all'] = ['label' => $all, 'checked' => !$narrowed];
     return $groups;
   }
 
