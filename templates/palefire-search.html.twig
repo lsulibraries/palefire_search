@@ -95,22 +95,43 @@
       {# The results shown, for citation software: a card like Search tips',
          with what each program does here and the file they all read. Hidden
          until the theme's index-search.js finds any to export; its space is
-         kept, so nothing beside it moves. Names in type, not logos. #}
+         kept, so nothing beside it moves. #}
       <button class="pf-index__about-open pf-index__export-open" type="button" popovertarget="pf-index-cites" style="anchor-name:--pf-index-cites" data-pf-index-export-open hidden><span class="pf-index__link-icon" aria-hidden="true">{{ source('libraries/fontawesome-pro/svgs/duotone/quote-right.svg', ignore_missing = true)|raw }}</span><span class="pf-index__link-text">{{ 'Export'|t }}<span class="pf-index__export-more"> {{ 'citations'|t }}</span></span></button>
       <div class="pf-term__card pf-index__tips pf-index__cites" id="pf-index-cites" popover style="position-anchor:--pf-index-cites" aria-labelledby="pf-index-cites-title">
         <div class="pf-index__tips-head">
           <p class="pf-term__name" id="pf-index-cites-title">{{ 'Export citations'|t }}</p>
           <button class="pf-index__tips-close" type="button" popovertarget="pf-index-cites" popovertargetaction="hide">{{ 'Close'|t }}</button>
         </div>
+        {# Each program's logo, one for light pages and one for dark, from
+           the site's own libraries folder: they're trademarks, so never in
+           this repository. Names in type unless all eight files are there,
+           so the card is never half of each. #}
+        {% set programs = {
+          zotero: {name: 'Zotero', how: 'From this page'|t, about: 'Press the Zotero button in your browser and choose the results to save. No file needed.'|t},
+          endnote: {name: 'EndNote', how: 'With the file'|t, about: 'Import the file with the Reference Manager (RIS) option.'|t},
+          fusion: {name: 'EndNote Fusion', how: 'With the file'|t, about: 'Formerly RefWorks. Import the file as references, in RIS format.'|t},
+          mendeley: {name: 'Mendeley', how: 'With the file'|t, about: 'Import the file into your library as RIS.'|t}
+        } %}
+        {% set logos = true %}
+        {% for key in programs|keys %}
+          {% if not source('libraries/citation-logos/' ~ key ~ '-light.svg', ignore_missing = true) or not source('libraries/citation-logos/' ~ key ~ '-dark.svg', ignore_missing = true) %}
+            {% set logos = false %}
+          {% endif %}
+        {% endfor %}
         <dl>
-          <dt>Zotero<span class="pf-index__cites-how">{{ 'From this page'|t }}</span></dt>
-          <dd>{{ 'Press the Zotero button in your browser and choose the results to save. No file needed.'|t }}</dd>
-          <dt>EndNote<span class="pf-index__cites-how">{{ 'With the file'|t }}</span></dt>
-          <dd>{{ 'Import the file with the Reference Manager (RIS) option.'|t }}</dd>
-          <dt>Mendeley<span class="pf-index__cites-how">{{ 'With the file'|t }}</span></dt>
-          <dd>{{ 'Import the file into your library as RIS.'|t }}</dd>
-          <dt>RefWorks<span class="pf-index__cites-how">{{ 'With the file'|t }}</span></dt>
-          <dd>{{ 'Import the file as references, in RIS format.'|t }}</dd>
+          {% for key, program in programs %}
+            <dt>
+              {% if logos %}
+                <span class="pf-index__cites-logo" aria-hidden="true">{{ source('libraries/citation-logos/' ~ key ~ '-light.svg')|raw }}</span>
+                <span class="pf-index__cites-logo pf-index__cites-logo--dark" aria-hidden="true">{{ source('libraries/citation-logos/' ~ key ~ '-dark.svg')|raw }}</span>
+                <span class="visually-hidden">{{ program.name }}</span>
+              {% else %}
+                <span>{{ program.name }}</span>
+              {% endif %}
+              <span class="pf-index__cites-how">{{ program.how }}</span>
+            </dt>
+            <dd>{{ program.about }}</dd>
+          {% endfor %}
         </dl>
         <p>{{ 'The file holds the results shown here that can be cited. Check each citation before you use it.'|t }}</p>
         <button class="pf-button--primary pf-index__cites-save" type="button" data-pf-index-export>{{ 'Download citations'|t }}</button>

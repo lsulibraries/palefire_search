@@ -132,6 +132,12 @@ Zotero when results change and builds the Export citations RIS file from the
 same spans. `pf.call` (the call number) isn't a COinS key: readers skip it, and
 the RIS file uses it.
 
+The Export citations card shows each program's logo once all eight files are in
+the site's `libraries/citation-logos` folder: `zotero`, `endnote`, `fusion`
+(EndNote Fusion, formerly RefWorks) and `mendeley`, each as `-light.svg` (for light pages) and `-dark.svg`. Until
+then it sets their names in type. They're trademarks: never commit them here.
+Each needs a `viewBox` and no ids or scripts, since they're printed inline.
+
 A Discovery record with a DOI links to its doi.org address, which works for
 anyone; the others link through the library's proxy. Never put a field from
 `SearchSources::PRIVATE_FIELDS` in a citation.
