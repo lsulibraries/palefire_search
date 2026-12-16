@@ -877,7 +877,50 @@ class LocalSearch {
       'image' => !empty($this->sourceOf($node, $source_keys)['images']) ? $this->image($node) : NULL,
       'image_url' => $node->bundle() === 'e_books' ? ResultText::imageUrl($this->text($node, 'field_book_image_url')) : NULL,
       'details' => $node->bundle() === 'e_books' ? [$this->bookDetails($node)] : NULL,
+      'cite' => $this->cite($node, $title, $url),
     ];
+  }
+
+  /**
+   * A record's context object (Citation): E-Textbooks, finding aids and oral
+   * histories. '' for the rest, which nobody cites.
+   */
+  private function cite(NodeInterface $node, string $title, string $url): string {
+    // A PDF's address can be a path on this site.
+    $url = str_starts_with($url, '/') ? 'https://lib.lsu.edu' . $url : $url;
+    if ($node->bundle() === 'e_books') {
+      return Citation::coins([
+        'type' => 'book',
+        'title' => $title,
+        'authors' => Citation::people($this->text($node, 'field_book_author')),
+        'url' => $url,
+      ]);
+    }
+    if ($node->bundle() !== 'archive_record') {
+      return '';
+    }
+    $archive = ['title' => $title, 'publisher' => Citation::ARCHIVE, 'place' => Citation::ARCHIVE_PLACE, 'url' => $url];
+    if ($this->isOralHistory($node)) {
+      return Citation::coins([
+        'type' => 'interview',
+        'authors' => $this->names($node, 'field_interviewee'),
+        'contributors' => $this->names($node, 'field_interviewer'),
+        'series' => $this->text($node, 'field_series'),
+      ] + $archive);
+    }
+    // Its author and dates come from its Catalog record, with the holdings.
+    return Citation::coins(['type' => 'manuscript'] + $archive);
+  }
+
+  /**
+   * Everyone a text field names.
+   */
+  private function names(NodeInterface $node, string $field): array {
+    $names = [];
+    foreach ($node->hasField($field) ? $node->get($field)->getValue() : [] as $item) {
+      array_push($names, ...Citation::people((string) ($item['value'] ?? '')));
+    }
+    return $names;
   }
 
   /**

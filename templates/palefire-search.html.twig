@@ -92,6 +92,29 @@
           {% endfor %}
         </ul>
       </nav>
+      {# The results shown, for citation software: a card like Search tips',
+         with what each program does here and the file they all read. Hidden
+         until the theme's index-search.js finds any to export; its space is
+         kept, so nothing beside it moves. Names in type, not logos. #}
+      <button class="pf-index__about-open pf-index__export-open" type="button" popovertarget="pf-index-cites" style="anchor-name:--pf-index-cites" data-pf-index-export-open hidden><span class="pf-index__link-icon" aria-hidden="true">{{ source('libraries/fontawesome-pro/svgs/duotone/quote-right.svg', ignore_missing = true)|raw }}</span><span class="pf-index__link-text">{{ 'Export'|t }}<span class="pf-index__export-more"> {{ 'citations'|t }}</span></span></button>
+      <div class="pf-term__card pf-index__tips pf-index__cites" id="pf-index-cites" popover style="position-anchor:--pf-index-cites" aria-labelledby="pf-index-cites-title">
+        <div class="pf-index__tips-head">
+          <p class="pf-term__name" id="pf-index-cites-title">{{ 'Export citations'|t }}</p>
+          <button class="pf-index__tips-close" type="button" popovertarget="pf-index-cites" popovertargetaction="hide">{{ 'Close'|t }}</button>
+        </div>
+        <dl>
+          <dt>Zotero<span class="pf-index__cites-how">{{ 'From this page'|t }}</span></dt>
+          <dd>{{ 'Press the Zotero button in your browser and choose the results to save. No file needed.'|t }}</dd>
+          <dt>EndNote<span class="pf-index__cites-how">{{ 'With the file'|t }}</span></dt>
+          <dd>{{ 'Import the file with the Reference Manager (RIS) option.'|t }}</dd>
+          <dt>Mendeley<span class="pf-index__cites-how">{{ 'With the file'|t }}</span></dt>
+          <dd>{{ 'Import the file into your library as RIS.'|t }}</dd>
+          <dt>RefWorks<span class="pf-index__cites-how">{{ 'With the file'|t }}</span></dt>
+          <dd>{{ 'Import the file as references, in RIS format.'|t }}</dd>
+        </dl>
+        <p>{{ 'The file holds the results shown here that can be cited. Check each citation before you use it.'|t }}</p>
+        <button class="pf-button--primary pf-index__cites-save" type="button" data-pf-index-export>{{ 'Download citations'|t }}</button>
+      </div>
       {# Feedback, found without scrolling: the feedback drawer as the answers
          under the results open it, with no answer chosen. This row stays
          through an in-place search, so index-search.js takes the current

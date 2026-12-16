@@ -25,7 +25,8 @@
  *   the title beside the picture already names the result. details lists an
  *   E-Textbook's copies, each [class, instructor, instructor_is_email, section,
  *   term]. coverage and coverage_more say where a journal can be read, and
- *   which years (palefire-search-coverage.html.twig).
+ *   which years (palefire-search-coverage.html.twig). cite is the record as a
+ *   COinS context object (Citation::coins()), or ''.
  * - journal: the journal whose title is the search, shown first, or NULL.
  * - failed: the source couldn't be reached. Not the same as no results.
  * - simplified: what was searched instead, when the source can't use operators.
@@ -70,6 +71,9 @@
           {% endif %}
           <h3 class="pf-index-row__title">
             <a href="{{ item.url }}">{{ item.title }}{% if item.external %}<svg class="pf-index-row__out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M9 7h8v8"/></svg><span class="visually-hidden"> {{ '(another site)'|t }}</span>{% endif %}</a>
+            {# For citation software (src/Citation.php): Zotero reads it, and the
+               theme's Export citations. Nothing shows. #}
+            {% if item.cite %}<span class="Z3988" title="{{ item.cite }}" aria-hidden="true"></span>{% endif %}
           </h3>
           {% if item.meta %}
             <p class="pf-index-row__meta">{{ item.meta }}</p>

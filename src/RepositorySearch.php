@@ -246,7 +246,37 @@ class RepositorySearch {
         $year,
       ])),
       'full_text_url' => $online ? ResultText::url($download) : NULL,
+      'cite' => $this->cite($title, $creators, ($kept->kind ?? '') ?: (string) ($type[1] ?? $type[0] ?? ''), (string) ($doc['publication_title'] ?? '') ?: ($kept->publication ?? ''), (string) $year, $url),
     ];
+  }
+
+  /**
+   * A record's context object (Citation).
+   */
+  private function cite(string $title, array $creators, string $kind, string $publication, string $year, string $url): string {
+    $type = match (TRUE) {
+      (bool) preg_match('/dissertation|thesis|\bph\.?d|doctor|master/i', $kind) => 'thesis',
+      (bool) preg_match('/chapter/i', $kind) => 'bookSection',
+      (bool) preg_match('/book|monograph/i', $kind) => 'book',
+      (bool) preg_match('/conference|proceeding/i', $kind) => 'conferencePaper',
+      (bool) preg_match('/report/i', $kind) => 'report',
+      (bool) preg_match('/article|review|editorial/i', $kind) => 'journalArticle',
+      default => 'document',
+    };
+    // Most series are a department's or the repository's own, such as Faculty
+    // Publications. Only one that reads as a journal is where an article was
+    // published.
+    $journal = $type === 'journalArticle' && preg_match('/\b(?:journal|review|bulletin|quarterly|annals|law|magazine|letters)\b/i', $publication) && !preg_match('/\b(?:publications|theses|dissertations|papers|works)\b/i', $publication);
+    return Citation::coins([
+      'type' => $type,
+      'title' => $title,
+      'authors' => $creators,
+      'container' => $journal ? $publication : '',
+      'publisher' => $type === 'thesis' ? Citation::UNIVERSITY : '',
+      'degree' => $type === 'thesis' ? $kind : '',
+      'date' => $year,
+      'url' => $url,
+    ]);
   }
 
   /**
@@ -348,11 +378,13 @@ class RepositorySearch {
    * A record as a result row.
    */
   private function item(object $row, array $words): array {
+    $creators = array_values(array_filter(explode("\n", (string) $row->creators)));
     return [
       'title' => (string) $row->title,
       'url' => ResultText::url((string) $row->url),
       'summary' => $this->summary($row, $words),
-      'meta' => implode(' · ', array_filter([$this->authors(array_values(array_filter(explode("\n", (string) $row->creators)))), $row->kind, $row->publication, $row->year])),
+      'meta' => implode(' · ', array_filter([$this->authors($creators), $row->kind, $row->publication, $row->year])),
+      'cite' => $this->cite((string) $row->title, $creators, (string) $row->kind, (string) $row->publication, (string) $row->year, (string) $row->url),
     ];
   }
 

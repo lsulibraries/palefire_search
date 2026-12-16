@@ -41,7 +41,7 @@
      (an oral history: index-search.js). #}
   {% set summary_group = record.details|default([])|filter(group => group.label == 'Summary')|first %}
   {% set summary = summary_group ? summary_group.items|map(item => item.text)|join(' ') : '' %}
-  <div data-pf-index-holdings-for="{{ record.key ?: record.id }}"{% if summary %} data-pf-index-summary="{{ summary }}"{% endif %}{% if whole_call %} data-pf-index-call="{{ whole_call }}" data-pf-index-call-first="{{ first_call }}"{% endif %}>
+  <div data-pf-index-holdings-for="{{ record.key ?: record.id }}"{% if summary %} data-pf-index-summary="{{ summary }}"{% endif %}{% if record.cite %} data-pf-index-cite="{{ record.cite }}"{% endif %}{% if whole_call %} data-pf-index-call="{{ whole_call }}" data-pf-index-call-first="{{ first_call }}"{% endif %}>
     {% if record.state == 'online' and record.more == 0 %}
       <p class="pf-index-row__holdings-line pf-index-row__holdings-line--online"><span class="pf-index-row__status">{{ 'Available online'|t }}</span></p>
     {% else %}

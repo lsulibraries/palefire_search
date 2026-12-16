@@ -270,7 +270,89 @@ class DiscoverySearch {
       ])),
       'full_text_url' => $this->fullText($record),
       'image_url' => $this->cover($record),
+      'cite' => $this->cite($record, $details, $title, $type),
     ];
+  }
+
+  /**
+   * The record's context object (Citation), with everyone who wrote it.
+   */
+  private function cite(array $record, array $details, string $title, string $type): string {
+    $bib = $record['RecordInfo']['BibRecord'] ?? [];
+    $part_of = $bib['BibRelationships']['IsPartOfRelationships'][0]['BibEntity'] ?? [];
+    $container = ResultText::clean((string) ($part_of['Titles'][0]['TitleFull'] ?? ''));
+    $source = ResultText::clean($details['TitleSource'][0] ?? '');
+
+    $ids = [];
+    foreach ([...($bib['BibEntity']['Identifiers'] ?? []), ...($part_of['Identifiers'] ?? [])] as $identifier) {
+      // issn-print, isbn-electronic and so on: the first of each kind.
+      $ids[strtok((string) ($identifier['Type'] ?? ''), '-')] ??= (string) ($identifier['Value'] ?? '');
+    }
+    $numbers = array_column($part_of['Numbering'] ?? [], 'Value', 'Type');
+    $doi = Citation::doi($ids['doi'] ?? '');
+
+    $cite_type = match (TRUE) {
+      (bool) preg_match('/dissertation|thesis/i', $type) => 'thesis',
+      (bool) preg_match('/conference/i', $type) => 'conferencePaper',
+      (bool) preg_match('/book/i', $type) => 'book',
+      (bool) preg_match('/news/i', $type) => 'newspaperArticle',
+      (bool) preg_match('/periodical|magazine/i', $type) => 'magazineArticle',
+      (bool) preg_match('/journal|review|article/i', $type) => 'journalArticle',
+      (bool) preg_match('/reference/i', $type) => 'bookSection',
+      (bool) preg_match('/report|government/i', $type) => 'report',
+      (bool) preg_match('/video|film/i', $type) => 'videoRecording',
+      (bool) preg_match('/audio|sound/i', $type) => 'audioRecording',
+      (bool) preg_match('/\bmap\b/i', $type) => 'map',
+      (bool) preg_match('/image/i', $type) => 'artwork',
+      default => isset($ids['issn']) && $container !== '' ? 'journalArticle' : 'document',
+    };
+
+    $authors = [];
+    foreach ($bib['BibRelationships']['HasContributorRelationships'] ?? [] as $contributor) {
+      $authors[] = ResultText::clean((string) ($contributor['PersonEntity']['Name']['NameFull'] ?? ''));
+    }
+    // "p123-145": the record's own page count can leave out or repeat pages.
+    $pages = preg_match('/\bpp?\.?\s*(\w?\d+\s*[-–]\s*\w?\d+)/u', $source, $match)
+      ? str_replace([' ', '–'], ['', '-'], $match[1])
+      : (string) ($bib['BibEntity']['PhysicalDescription']['Pagination']['StartPage'] ?? '');
+    $issn = preg_match('/^(\d{4})-?(\d{3}[\dXx])$/', $ids['issn'] ?? '', $match) ? $match[1] . '-' . strtoupper($match[2]) : '';
+
+    return Citation::coins([
+      'type' => $cite_type,
+      'title' => $title,
+      'authors' => array_filter($authors) ?: Citation::people($details['Author'][0] ?? ''),
+      // A book comes as part of itself.
+      'container' => $cite_type === 'book' ? '' : $container,
+      'publisher' => ResultText::clean($details['Publisher'][0] ?? ''),
+      'date' => $this->published($part_of['Dates'] ?? []),
+      'volume' => $numbers['volume'] ?? '',
+      'issue' => $numbers['issue'] ?? '',
+      'pages' => $cite_type === 'book' ? '' : $pages,
+      'isbn' => Citation::isbn($ids['isbn'] ?? ''),
+      'issn' => $cite_type === 'book' ? '' : $issn,
+      'doi' => $doi,
+      // A DOI's address works for anyone. The service's own needs the proxy.
+      'url' => $doi !== '' ? 'https://doi.org/' . $doi : $this->proxied((string) ($record['PLink'] ?? '')),
+    ]);
+  }
+
+  /**
+   * When it was published, as far as the record knows. The service fills in a
+   * missing month or day with 01, so those are left out.
+   */
+  private function published(array $dates): string {
+    $date = $dates[0] ?? [];
+    $year = (string) ($date['Y'] ?? '');
+    if (!preg_match('/^\d{4}$/', $year)) {
+      return Citation::date((string) ($date['Text'] ?? ''));
+    }
+    $month = (int) ($date['M'] ?? 0);
+    $day = (int) ($date['D'] ?? 0);
+    return match (TRUE) {
+      $day > 1 && $month > 0 => sprintf('%s-%02d-%02d', $year, $month, $day),
+      $month > 1 => sprintf('%s-%02d', $year, $month),
+      default => $year,
+    };
   }
 
   /**

@@ -117,6 +117,25 @@ Discovery to Alma), change its definition and add an adapter in
 `src/ExternalSearch.php`. Source keys are in shared addresses, so keep them
 stable.
 
+## Citations
+
+Each result that can be cited carries a COinS context object in an empty
+`span.Z3988` beside its title, which Zotero's browser button reads. `Citation`
+writes them, and each source describes its own records from the data it was
+given (`cite()` in `CatalogSearch`, `DiscoverySearch`, `RepositorySearch` and
+`LocalSearch`), not from the printed line. Databases, guides, journals, staff,
+gear and pages have none. What the Catalog's feed lacks (publisher, place,
+edition, ISBN) comes with the holdings as `data-pf-index-cite`
+(`Citation::fromMarc()`), and so do a finding aid's author and dates; the
+theme's `index-search.js` adds the keys the row doesn't have. It also tells
+Zotero when results change and builds the Export citations RIS file from the
+same spans. `pf.call` (the call number) isn't a COinS key: readers skip it, and
+the RIS file uses it.
+
+A Discovery record with a DOI links to its doi.org address, which works for
+anyone; the others link through the library's proxy. Never put a field from
+`SearchSources::PRIVATE_FIELDS` in a citation.
+
 ## Install
 
 The Palefire theme's `palefire/index-search` library must be deployed first.

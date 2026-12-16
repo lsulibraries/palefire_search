@@ -656,6 +656,8 @@ class CatalogSearch {
       'url' => $url,
       'copies' => $copies,
       'details' => $this->details($title),
+      // What the cataloging adds to the row's citation.
+      'cite' => Citation::fromMarc($title, in_array(TRUE, array_column($copies, 'stack_location'), TRUE)),
     ];
   }
 
@@ -903,6 +905,7 @@ class CatalogSearch {
         'full_text_url' => NULL,
         'pdf_url' => NULL,
         'holdings_id' => $id,
+        'cite' => $this->cite($title, $author, (string) ($hit['yearOfPublication'] ?? ''), self::KINDS[$hit['materialType'] ?? ''] ?? '', ResultText::clean($hit['callNumber'] ?? ''), self::RECORD . 'ent:$002f$002fSD_LSU$002f0$002fSD_LSU:' . $id . '/one'),
       ];
     }
     return [
@@ -1105,6 +1108,7 @@ class CatalogSearch {
       ? self::RECORD . str_replace('/', '$002f', $id) . '/one'
       : (string) ($entry->link['href'] ?? '');
 
+    $pdf = $this->archivePdf($fields['Electronic Access'] ?? '');
     return [
       'title' => $title,
       'url' => ResultText::url($url),
@@ -1116,9 +1120,45 @@ class CatalogSearch {
       ])),
       'type' => ResultText::clean($fields['Format'] ?? ''),
       'full_text_url' => $this->fullText($fields['Electronic Access'] ?? ''),
-      'pdf_url' => $this->archivePdf($fields['Electronic Access'] ?? ''),
+      'pdf_url' => $pdf,
       'holdings_id' => preg_match('#:(\d+)$#', $id, $match) ? $match[1] : NULL,
+      'cite' => $this->cite(
+        $title,
+        $author,
+        ResultText::clean($fields['Publication Dates'] ?? $fields['Title Inclusive Dates'] ?? ''),
+        str_contains((string) $pdf, '/oralhistory/') ? 'Oral history' : ResultText::clean($fields['Format'] ?? ''),
+        ResultText::clean($fields['Call Number'] ?? ''),
+        $url,
+      ),
     ];
+  }
+
+  /**
+   * A row's context object (Citation), from its own fields. The publisher,
+   * place, edition and ISBN come with its holdings (Citation::fromMarc()).
+   */
+  private function cite(string $title, string $author, string $date, string $kind, string $call, string $url): string {
+    $type = match (TRUE) {
+      (bool) preg_match('/oral history/i', $kind) => 'interview',
+      (bool) preg_match('/archive|manuscript/i', $kind) => 'manuscript',
+      (bool) preg_match('/\bmaps?\b/i', $kind) => 'map',
+      (bool) preg_match('/poster|graphic/i', $kind) => 'artwork',
+      (bool) preg_match('/sound/i', $kind) => 'audioRecording',
+      (bool) preg_match('/video|dvd/i', $kind) => 'videoRecording',
+      (bool) preg_match('/audio-visual/i', $kind) => 'document',
+      default => 'book',
+    };
+    $archive = $type === 'manuscript' || $type === 'interview';
+    return Citation::coins([
+      'type' => $type,
+      'title' => $title,
+      ...Citation::cataloged($author),
+      'date' => Citation::date($date),
+      'publisher' => $archive ? Citation::ARCHIVE : '',
+      'place' => $archive ? Citation::ARCHIVE_PLACE : '',
+      'call' => $call,
+      'url' => $url,
+    ]);
   }
 
   /**
