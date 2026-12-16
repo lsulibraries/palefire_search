@@ -426,6 +426,11 @@
   {% endif %}
   </div>
 
+  {# The theme's: icons for the bar its script builds, and What's new, by day,
+     since most changes are its own. Nothing without them. #}
+  {% include '@palefire/includes/search-icons.html.twig' ignore missing only %}
+  {% include '@palefire/includes/search-changes.html.twig' ignore missing only %}
+
   {# Outside the swapped part, so it stays through a search. Decorative: the
      announcement says the same. js/index-search.js also copies the mark into a
      late section while it loads. pathLength="1" lets the CSS trace each letter
