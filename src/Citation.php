@@ -49,8 +49,9 @@ final class Citation {
    *   type (Zotero's name for it) and title; authors (people, "Last, First" or
    *   "First Last"), corporate (organizations) and contributors; container,
    *   publisher, place, edition, series, date, volume, issue, pages, isbn,
-   *   issn, doi, url, degree and call (its call number). All but type and
-   *   title can be missing or empty.
+   *   issn, doi, url, degree, call (its call number) and kind (what the theme
+   *   calls a web page: guide or database). All but type and title can be
+   *   missing or empty.
    */
   public static function coins(array $item): string {
     $title = self::title((string) ($item['title'] ?? ''));
@@ -84,8 +85,10 @@ final class Citation {
       ['rft.pages', $item['pages'] ?? ''],
       ['rft.isbn', $item['isbn'] ?? ''],
       ['rft.issn', $item['issn'] ?? ''],
-      // Not a standard key: readers pass over it, and the export file uses it.
+      // Not standard keys: readers pass over them, and the theme's export file
+      // and printed list use them.
       ['pf.call', $item['call'] ?? ''],
+      ['pf.kind', $item['kind'] ?? ''],
     ];
     return self::join($pairs);
   }
@@ -145,6 +148,17 @@ final class Citation {
       return [];
     }
     return !str_contains($name, ',') || preg_match(self::ORGANIZATION, $name) ? ['corporate' => [$name]] : ['authors' => [$name]];
+  }
+
+  /**
+   * Who a web page credits: people, or an organization kept whole.
+   *
+   * @return array
+   *   authors or corporate, for coins().
+   */
+  public static function credited(string $name): array {
+    $name = ResultText::clean($name);
+    return preg_match(self::ORGANIZATION, $name) ? ['corporate' => [$name]] : ['authors' => self::people($name)];
   }
 
   /**

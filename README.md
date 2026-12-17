@@ -123,14 +123,20 @@ Each result that can be cited carries a COinS context object in an empty
 `span.Z3988` beside its title, which Zotero's browser button reads. `Citation`
 writes them, and each source describes its own records from the data it was
 given (`cite()` in `CatalogSearch`, `DiscoverySearch`, `RepositorySearch` and
-`LocalSearch`), not from the printed line. Databases, guides, journals, staff,
-gear and pages have none. What the Catalog's feed lacks (publisher, place,
-edition, ISBN) comes with the holdings as `data-pf-index-cite`
+`LocalSearch`), not from the printed line. Journals, staff, gear, news and
+pages have none. Research guides and databases are web pages (`rft.type`
+`webpage`, with `pf.kind` `guide` or `database`), so they can go on a list; the
+theme leaves them out of Export citations unless they're on one. A database is
+cited at the A-Z list's permanent address (`go.php?c=`), and has no citation
+while the website's tiles stand in for the list.
+
+What the Catalog's feed lacks (publisher, place, edition, ISBN) comes with the
+holdings as `data-pf-index-cite`
 (`Citation::fromMarc()`), and so do a finding aid's author and dates; the
 theme's `index-search.js` adds the keys the row doesn't have. It also tells
 Zotero when results change and builds the Export citations RIS file from the
-same spans. `pf.call` (the call number) isn't a COinS key: readers skip it, and
-the RIS file uses it.
+same spans. `pf.call` (the call number) and `pf.kind` aren't COinS keys:
+readers skip them, and the RIS file and printed list use them.
 
 The Export citations card shows each program's logo once all eight files are in
 the site's `libraries/citation-logos` folder: `zotero`, `endnote`, `fusion`

@@ -29,6 +29,11 @@ class DatabaseSearch {
   private const SITE = 5512;
 
   /**
+   * A database's permanent address, before its ID.
+   */
+  private const PERMANENT = 'https://guides.lib.lsu.edu/go.php?c=';
+
+  /**
    * How long an answer is kept, in seconds, and how long to wait for one.
    */
   private const KEEP = 600;
@@ -121,6 +126,23 @@ class DatabaseSearch {
   }
 
   /**
+   * A database's context object (Citation), or '' without its ID, which is
+   * only in its link's click tracking. Its address there is the list's own
+   * permanent one, which goes on to the database by way of the LSU login: it
+   * outlasts a change of vendor, and the theme's shared lists only link to
+   * known sites.
+   */
+  private function cite(string $title, string $tracking): string {
+    return !preg_match("/_st_content_id:\s*'(\d+)'/", $tracking, $match) ? '' : Citation::coins([
+      'type' => 'webpage',
+      'kind' => 'database',
+      'title' => $title,
+      'container' => 'LSU Libraries A–Z Databases',
+      'url' => self::PERMANENT . $match[1],
+    ]);
+  }
+
+  /**
    * The result rows in the answer's HTML.
    */
   private function rows(string $html): array {
@@ -146,6 +168,7 @@ class DatabaseSearch {
         'url' => ResultText::url($url),
         'summary' => $text('.//div[' . $class('s-lg-az-result-description') . ']'),
         'meta' => $text('.//div[' . $class('s-lg-az-result-badges') . ']'),
+        'cite' => $this->cite($title, $link->getAttribute('onclick')),
       ];
     }
     return $rows;

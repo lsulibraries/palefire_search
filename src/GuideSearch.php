@@ -123,6 +123,24 @@ class GuideSearch {
   }
 
   /**
+   * A guide's context object (Citation), or that of one page in a guide. Pages
+   * are often just "Databases" or "Journals", so the guide's name comes first,
+   * and alone for its Home. The search gives no date.
+   */
+  private function cite(string $title, string $guide, string $author, string $url): string {
+    if ($guide !== '' && $guide !== $title) {
+      $title = strcasecmp($title, 'Home') === 0 ? $guide : $guide . ' – ' . $title;
+    }
+    return Citation::coins([
+      'type' => 'webpage',
+      'kind' => 'guide',
+      'title' => $title,
+      'container' => 'LSU Libraries Research Guides',
+      'url' => $url,
+    ] + Citation::credited($author));
+  }
+
+  /**
    * The result rows in the answer's HTML.
    */
   private function rows(string $html): array {
@@ -153,6 +171,7 @@ class GuideSearch {
         'excerpt_from' => 'guide',
         // A guide's first page has the guide's own name: no need to say it twice.
         'meta' => implode(' · ', array_filter([$guide !== $title ? $guide : '', $author])),
+        'cite' => $this->cite($title, $guide, $author, $url),
       ];
     }
     return $rows;
