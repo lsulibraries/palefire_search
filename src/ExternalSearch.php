@@ -115,7 +115,7 @@ class ExternalSearch {
     $item['summary'] = ResultText::highlight(ResultText::summary($item['summary']), $words);
     // A guide page's words around the match, marked as an archive record's are.
     $item['excerpt'] = ($item['excerpt'] ?? '') === '' ? '' : ResultText::highlight(ResultText::clean($item['excerpt']), $words);
-    $item['meta'] = ResultText::clean($item['meta']);
+    $item['meta'] = ResultText::highlightLine($item['meta'], $words);
     $item['external'] = TRUE;
     $item['source'] = NULL;
     // A Catalog record's finding aid or oral history abstract is a PDF on this

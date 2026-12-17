@@ -136,6 +136,20 @@ final class ResultText {
   }
 
   /**
+   * A row's line of authors, dates and call number, marked like its title. A
+   * phrase also marks a name turned around: "isaac asimov" marks Asimov, Isaac.
+   */
+  public static function highlightLine(string $text, array $words): MarkupInterface|string {
+    foreach ($words as $word) {
+      $parts = preg_split('/[^\p{L}\p{N}]+/u', $word, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+      if (count($parts) > 1) {
+        $words[] = implode(' ', [array_pop($parts), ...$parts]);
+      }
+    }
+    return self::highlight(self::clean($text), $words);
+  }
+
+  /**
    * A searched word as a pattern. A phrase is its words in order, with any
    * spaces or punctuation between them: "artists' books" marks artists’ books.
    */

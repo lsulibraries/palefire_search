@@ -443,11 +443,11 @@ class LocalSearch {
       $row['image_url'] = $row['image_url'] ?: ResultText::imageUrl($this->text($node, 'field_book_image_url'));
     }
     $row['details'] = array_values($details);
-    $row['meta'] = ResultText::clean(implode(' · ', array_filter([
+    $row['meta'] = ResultText::highlightLine(implode(' · ', array_filter([
       $this->text($first, 'field_book_author'),
       $this->firstAndMore($codes),
       $this->firstAndMore($terms),
-    ])));
+    ])), $words);
     // A book used in different classes has no one course to name.
     if (count(array_unique($titles)) > 1) {
       $row['summary'] = '';
@@ -872,7 +872,7 @@ class LocalSearch {
       'summary_from_catalog' => $this->isOralHistory($node),
       // The series an oral history belongs to; search() adds its link.
       'series' => $this->isOralHistory($node) ? trim($this->text($node, 'field_series')) : '',
-      'meta' => ResultText::clean($meta),
+      'meta' => ResultText::highlightLine($meta, $words),
       'source' => count($source_keys) > 1 ? ($this->sourceOf($node, $source_keys)['label'] ?? NULL) : NULL,
       'image' => !empty($this->sourceOf($node, $source_keys)['images']) ? $this->image($node) : NULL,
       'image_url' => $node->bundle() === 'e_books' ? ResultText::imageUrl($this->text($node, 'field_book_image_url')) : NULL,
