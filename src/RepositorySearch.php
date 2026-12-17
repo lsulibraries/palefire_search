@@ -296,11 +296,11 @@ class RepositorySearch {
 
   /**
    * The abstract around the first word it has, or its keywords when it has no
-   * abstract.
+   * abstract. Some records' description is only a number, such as 1: not one.
    */
   private function summary(object $row, array $words): string {
     $abstract = (string) $row->abstract;
-    return $abstract !== '' ? self::excerpt($abstract, $words) : implode(', ', array_filter(explode("\n", (string) $row->subjects)));
+    return preg_match('/\p{L}{2}/u', $abstract) ? self::excerpt($abstract, $words) : implode(', ', array_filter(explode("\n", (string) $row->subjects)));
   }
 
   /**
